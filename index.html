@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园闲置交易管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #4a90e2;
+            --success: #52c41a;
+            --danger: #ff4d4f;
+            --warning: #faad14;
+            --bg: #f5f7fa;
+            --card: #fff;
+            --text: #333;
+            --border: #e8e8e8;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        
+        /* 导航栏 */
+        .navbar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 0 20px; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        .navbar-inner { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; height: 60px; }
+        .logo { font-size: 20px; font-weight: bold; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .nav-links { display: flex; gap: 8px; list-style: none; }
+        .nav-links a { color: rgba(255,255,255,0.85); text-decoration: none; padding: 8px 16px; border-radius: 20px; font-size: 14px; transition: all 0.3s; }
+        .nav-links a:hover, .nav-links a.active { background: rgba(255,255,255,0.2); color: #fff; }
+        .user-info { display: flex; align-items: center; gap: 12px; color: #fff; font-size: 14px; }
+        .btn-logout { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 6px 14px; border-radius: 16px; cursor: pointer; font-size: 13px; }
+        .btn-logout:hover { background: rgba(255,255,255,0.25); }
+        
+        /* 容器 */
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        /* 卡片 */
+        .card { background: var(--card); border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 20px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
+        .card-title { font-size: 18px; font-weight: 600; }
+        
+        /* 按钮 */
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 20px; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; transition: all 0.3s; text-decoration: none; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: #3a7bd5; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-warning { background: var(--warning); color: #fff; }
+        .btn-sm { padding: 6px 14px; font-size: 13px; }
+        .btn-block { width: 100%; }
+        
+        /* 表单 */
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; }
+        .form-control { width: 100%; padding: 12px 15px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; transition: all 0.3s; }
+        .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1); }
+        textarea.form-control { resize: vertical; min-height: 100px; }
+        
+        /* 商品网格 */
+        .goods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .goods-card { background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.08); transition: transform 0.3s; cursor: pointer; }
+        .goods-card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.12); }
+        .goods-image { width: 100%; height: 180px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 60px; }
+        .goods-info { padding: 16px; }
+        .goods-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .goods-desc { font-size: 13px; color: #666; margin-bottom: 12px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .goods-meta { display: flex; justify-content: space-between; align-items: center; }
+        .goods-price { font-size: 20px; font-weight: bold; color: var(--danger); }
+        .goods-status { padding: 4px 10px; border-radius: 12px; font-size: 12px; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-active { background: #d4edda; color: #155724; }
+        .status-sold { background: #f8d7da; color: #721c24; }
+        
+        /* 表格 */
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+        .table th { background: #f8f9fa; font-weight: 600; font-size: 14px; color: #555; }
+        .table tr:hover { background: #f8f9fa; }
+        
+        /* 标签 */
+        .tag { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px; }
+        .tag-success { background: #d4edda; color: #155724; }
+        .tag-warning { background: #fff3cd; color: #856404; }
+        .tag-danger { background: #f8d7da; color: #721c24; }
+        .tag-primary { background: #cce5ff; color: #004085; }
+        
+        /* 登录页 */
+        .login-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; }
+        .login-box { background: #fff; border-radius: 16px; padding: 40px; width: 100%; max-width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+        .login-header { text-align: center; margin-bottom: 30px; }
+        .login-header h1 { font-size: 28px; margin-bottom: 8px; }
+        .login-header p { color: #666; font-size: 14px; }
+        .login-tabs { display: flex; gap: 10px; margin-bottom: 25px; background: #f5f7fa; padding: 4px; border-radius: 10px; }
+        .login-tab { flex: 1; padding: 10px; text-align: center; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+        .login-tab.active { background: #fff; color: var(--primary); font-weight: 500; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        
+        /* 统计卡片 */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 25px; }
+        .stat-card { background: var(--card); border-radius: 12px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); display: flex; align-items: center; gap: 16px; }
+        .stat-icon { width: 56px; height: 56px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+        .stat-icon.blue { background: #e3f2fd; }
+        .stat-icon.green { background: #e8f5e9; }
+        .stat-icon.orange { background: #fff3e0; }
+        .stat-icon.red { background: #ffebee; }
+        .stat-info h3 { font-size: 28px; font-weight: bold; }
+        .stat-info p { font-size: 14px; color: #666; }
+        
+        /* 空状态 */
+        .empty-state { text-align: center; padding: 60px 20px; }
+        .empty-state-icon { font-size: 64px; margin-bottom: 16px; }
+        .empty-state h3 { font-size: 18px; margin-bottom: 8px; }
+        .empty-state p { color: #666; font-size: 14px; }
+        
+        /* 消息提示 */
+        .message { position: fixed; top: 80px; right: 20px; padding: 16px 24px; border-radius: 8px; color: #fff; font-size: 14px; z-index: 9999; animation: slideIn 0.3s ease; }
+        .message-success { background: var(--success); }
+        .message-error { background: var(--danger); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        /* 管理后台侧边栏 */
+        .admin-layout { display: flex; min-height: 100vh; }
+        .admin-sidebar { width: 220px; background: #2c3e50; color: #fff; position: fixed; height: 100vh; display: flex; flex-direction: column; }
+        .admin-logo { padding: 20px; font-size: 18px; font-weight: bold; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+        .admin-nav { flex: 1; padding: 20px 0; }
+        .admin-nav a { display: flex; align-items: center; gap: 12px; padding: 14px 24px; color: rgba(255,255,255,0.7); text-decoration: none; transition: all 0.3s; }
+        .admin-nav a:hover, .admin-nav a.active { background: rgba(255,255,255,0.1); color: #fff; }
+        .admin-main { flex: 1; margin-left: 220px; background: var(--bg); }
+        .admin-header { background: #fff; padding: 20px 30px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .admin-header h1 { font-size: 22px; }
+        .admin-content { padding: 30px; }
+        
+        /* 详情页 */
+        .detail-container { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .detail-image { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; height: 400px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 100px; }
+        .detail-info h1 { font-size: 24px; margin-bottom: 15px; }
+        .detail-price { font-size: 32px; color: var(--danger); font-weight: bold; margin-bottom: 20px; }
+        .detail-meta { margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
+        .detail-meta p { margin: 8px 0; color: #666; }
+        .detail-actions { display: flex; gap: 15px; flex-wrap: wrap; }
+        
+        @media (max-width: 768px) {
+            .navbar-inner { flex-wrap: wrap; height: auto; padding: 10px 0; }
+            .nav-links { width: 100%; justify-content: center; margin-top: 10px; gap: 5px; flex-wrap: wrap; }
+            .nav-links a { padding: 6px 12px; font-size: 13px; }
+            .goods-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+            .detail-container { grid-template-columns: 1fr; }
+            .admin-sidebar { display: none; }
+            .admin-main { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录页面 -->
+    <div id="page-login" class="page active">
+        <div class="login-container">
+            <div class="login-box">
+                <div class="login-header">
+                    <h1>🎓 校园闲置交易</h1>
+                    <p>校园二手物品交易平台</p>
+                </div>
+                <div class="login-tabs">
+                    <div class="login-tab active" onclick="switchLoginTab('user')">用户登录</div>
+                    <div class="login-tab" onclick="switchLoginTab('admin')">管理员登录</div>
+                </div>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" id="loginUsername" placeholder="请输入用户名" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">密码</label>
+                        <input type="password" class="form-control" id="loginPassword" placeholder="请输入密码" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">登 录</button>
+                </form>
+                <div id="registerLink" style="margin-top: 20px; text-align: center;">
+                    <p style="color: #666; font-size: 14px;">还没有账号？<a href="#" onclick="showRegister()" style="color: var(--primary);">立即注册</a></p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 注册弹窗 -->
+        <div id="registerModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+            <div style="background: #fff; border-radius: 16px; padding: 30px; width: 90%; max-width: 400px;">
+                <h3 style="margin-bottom: 20px;">用户注册</h3>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" id="regUsername" placeholder="请输入用户名" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">密码</label>
+                        <input type="password" class="form-control" id="regPassword" placeholder="请输入密码" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">手机号</label>
+                        <input type="tel" class="form-control" id="regPhone" placeholder="请输入手机号" required>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="btn" onclick="hideRegister()" style="flex: 1; background: #f5f7fa;">取消</button>
+                        <button type="submit" class="btn btn-primary" style="flex: 1;">注册</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 用户端主页面 -->
+    <div id="page-main" class="page">
+        <nav class="navbar">
+            <div class="navbar-inner">
+                <div class="logo"><span>🎓</span><span>校园闲置交易</span></div>
+                <ul class="nav-links">
+                    <li><a href="#" onclick="showPage('home')" class="active" data-page="home">首页</a></li>
+                    <li><a href="#" onclick="showPage('publish')" data-page="publish">发布闲置</a></li>
+                    <li><a href="#" onclick="showPage('orders')" data-page="orders">我的订单</a></li>
+                    <li><a href="#" onclick="showPage('favorites')" data-page="favorites">我的收藏</a></li>
+                    <li><a href="#" onclick="showPage('profile')" data-page="profile">个人中心</a></li>
+                </ul>
+                <div class="user-info">
+                    <span id="navUsername">用户</span>
+                    <button class="btn-logout" onclick="logout()">退出</button>
+                </div>
+            </div>
+        </nav>
+        
+        <!-- 首页 -->
+        <div id="subpage-home" class="container" style="display: block;">
+            <div style="margin-bottom: 25px;">
+                <h1 style="font-size: 24px; margin-bottom: 8px;">🔥 热门闲置</h1>
+                <p style="color: #666; font-size: 14px;">发现校园里的好物，让闲置物品流转起来</p>
+            </div>
+            <div class="goods-grid" id="goodsList"></div>
+            <div class="empty-state" id="emptyGoods" style="display: none;">
+                <div class="empty-state-icon">📦</div>
+                <h3>暂无商品</h3>
+                <p>还没有人发布闲置物品，快来当第一个吧！</p>
+            </div>
+        </div>
+        
+        <!-- 商品详情 -->
+        <div id="subpage-detail" class="container" style="display: none;">
+            <div class="detail-container">
+                <div class="detail-image">📷</div>
+                <div class="detail-info">
+                    <h1 id="detailName">商品名称</h1>
+                    <div class="detail-price" id="detailPrice">¥0</div>
+                    <div class="detail-meta">
+                        <p>📦 商品状态：<span id="detailStatus">-</span></p>
+                        <p>👤 发布者：<span id="detailPublisher">-</span></p>
+                        <p>📅 发布时间：<span id="detailTime">-</span></p>
+                    </div>
+                    <div style="margin-bottom: 25px;">
+                        <h3>商品描述</h3>
+                        <p id="detailDesc">-</p>
+                    </div>
+                    <div class="detail-actions">
+                        <button class="btn btn-primary" onclick="buyGoods()">🛒 立即购买</button>
+                        <button class="btn" onclick="toggleFavorite()" id="favBtn" style="background: #f5f7fa;">🤍 收藏</button>
+                        <button class="btn" onclick="showPage('home')" style="background: #f5f7fa;">返回</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 发布商品 -->
+        <div id="subpage-publish" class="container" style="display: none;">
+            <div style="margin-bottom: 25px;">
+                <h1 style="font-size: 24px; margin-bottom: 8px;">📦 发布闲置</h1>
+                <p style="color: #666; font-size: 14px;">填写商品信息，让闲置物品找到新主人</p>
+            </div>
+            <div class="card" style="max-width: 600px;">
+                <form id="publishForm">
+                    <div class="form-group">
+                        <label class="form-label">商品名称 <span style="color: var(--danger);">*</span></label>
+                        <input type="text" class="form-control" id="publishName" placeholder="请输入商品名称" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">商品价格 <span style="color: var(--danger);">*</span></label>
+                        <input type="number" class="form-control" id="publishPrice" placeholder="请输入价格" step="0.01" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">商品描述</label>
+                        <textarea class="form-control" id="publishDesc" placeholder="请详细描述商品的品牌、型号、成色、使用情况等信息"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">发布商品</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 我的订单 -->
+        <div id="subpage-orders" class="container" style="display: none;">
+            <div style="margin-bottom: 25px;">
+                <h1 style="font-size: 24px; margin-bottom: 8px;">📋 我的订单</h1>
+                <p style="color: #666; font-size: 14px;">查看和管理您的交易订单</p>
+            </div>
+            <div class="card">
+                <table class="table" id="orderTable">
+                    <thead><tr><th>订单号</th><th>商品名称</th><th>订单状态</th><th>支付状态</th><th>交割状态</th><th>操作</th></tr></thead>
+                    <tbody id="orderList"></tbody>
+                </table>
+                <div class="empty-state" id="emptyOrders" style="display: none;">
+                    <div class="empty-state-icon">📋</div>
+                    <h3>暂无订单</h3>
+                    <p>您还没有任何订单</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 我的收藏 -->
+        <div id="subpage-favorites" class="container" style="display: none;">
+            <div style="margin-bottom: 25px;">
+                <h1 style="font-size: 24px; margin-bottom: 8px;">❤️ 我的收藏</h1>
+                <p style="color: #666; font-size: 14px;">您收藏的商品列表</p>
+            </div>
+            <div class="goods-grid" id="favList"></div>
+            <div class="empty-state" id="emptyFav" style="display: none;">
+                <div class="empty-state-icon">❤️</div>
+                <h3>暂无收藏</h3>
+                <p>您还没有收藏任何商品</p>
+            </div>
+        </div>
+        
+        <!-- 个人中心 -->
+        <div id="subpage-profile" class="container" style="display: none;">
+            <div style="margin-bottom: 25px;">
+                <h1 style="font-size: 24px; margin-bottom: 8px;">👤 个人中心</h1>
+                <p style="color: #666; font-size: 14px;">管理您的个人信息和发布的商品</p>
+            </div>
+            <div style="display: grid; grid-template-columns: 300px 1fr; gap: 20px;">
+                <div class="card">
+                    <div style="text-align: center; padding: 20px 0;">
+                        <div style="width: 100px; height: 100px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 40px;">👤</div>
+                        <h3 id="profileName">-</h3>
+                        <p style="color: #666; font-size: 14px;" id="profilePhone">-</p>
+                    </div>
+                    <form id="profileForm">
+                        <div class="form-group">
+                            <label class="form-label">用户名</label>
+                            <input type="text" class="form-control" id="editName">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">手机号</label>
+                            <input type="tel" class="form-control" id="editPhone">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">保存修改</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">📦 我发布的商品</span>
+                    </div>
+                    <table class="table" id="myGoodsTable">
+                        <thead><tr><th>商品名称</th><th>价格</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody id="myGoodsList"></tbody>
+                    </table>
+                    <div class="empty-state" id="emptyMyGoods" style="display: none;">
+                        <div class="empty-state-icon">📦</div>
+                        <h3>暂无商品</h3>
+                        <p>您还没有发布任何商品</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 管理员后台 -->
+    <div id="page-admin" class="page">
+        <div class="admin-layout">
+            <aside class="admin-sidebar">
+                <div class="admin-logo"><span>🎓</span><span>管理后台</span></div>
+                <nav class="admin-nav">
+                    <a href="#" onclick="showAdminPage('stats')" class="active" data-page="stats"><span>📊</span> 数据统计</a>
+                    <a href="#" onclick="showAdminPage('audit')" data-page="audit"><span>📦</span> 商品审核</a>
+                    <a href="#" onclick="showAdminPage('admin-orders')" data-page="admin-orders"><span>📋</span> 订单管理</a>
+                    <a href="#" onclick="showAdminPage('admin-users')" data-page="admin-users"><span>👥</span> 用户管理</a>
+                </nav>
+                <div style="padding: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+                    <span id="adminName">管理员</span>
+                    <button onclick="logout()" style="background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 6px 14px; border-radius: 4px; cursor: pointer; margin-left: 10px;">退出</button>
+                </div>
+            </aside>
+            <main class="admin-main">
+                <header class="admin-header"><h1 id="adminTitle">📊 数据统计</h1></header>
+                <div class="admin-content">
+                    <!-- 统计 -->
+                    <div id="adminpage-stats" style="display: block;">
+                        <div class="stats-grid">
+                            <div class="stat-card"><div class="stat-icon blue">👥</div><div class="stat-info"><h3 id="statUsers">0</h3><p>注册用户</p></div></div>
+                            <div class="stat-card"><div class="stat-icon green">📦</div><div class="stat-info"><h3 id="statGoods">0</h3><p>商品总数</p></div></div>
+                            <div class="stat-card"><div class="stat-icon orange">📋</div><div class="stat-info"><h3 id="statOrders">0</h3><p>订单总数</p></div></div>
+                            <div class="stat-card"><div class="stat-icon red">⏳</div><div class="stat-info"><h3 id="statPending">0</h3><p>待审核</p></div></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">⚠️ 待处理维权</span></div>
+                            <table class="table" id="disputeTable"><thead><tr><th>订单号</th><th>商品</th><th>买家</th><th>状态</th><th>操作</th></tr></thead><tbody id="disputeList"></tbody></table>
+                            <div class="empty-state" id="emptyDispute" style="display: none;"><div class="empty-state-icon">✅</div><h3>暂无维权申请</h3></div>
+                        </div>
+                    </div>
+                    <!-- 审核 -->
+                    <div id="adminpage-audit" style="display: none;">
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">⏳ 待审核商品</span></div>
+                            <table class="table"><thead><tr><th>商品名称</th><th>价格</th><th>发布者</th><th>操作</th></tr></thead><tbody id="pendingList"></tbody></table>
+                            <div class="empty-state" id="emptyPending" style="display: none;"><div class="empty-state-icon">✅</div><h3>暂无待审核商品</h3></div>
+                        </div>
+                    </div>
+                    <!-- 订单管理 -->
+                    <div id="adminpage-admin-orders" style="display: none;">
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">全部订单</span></div>
+                            <table class="table"><thead><tr><th>订单号</th><th>商品</th><th>买家</th><th>状态</th><th>支付</th><th>交割</th></tr></thead><tbody id="adminOrderList"></tbody></table>
+                        </div>
+                    </div>
+                    <!-- 用户管理 -->
+                    <div id="adminpage-admin-users" style="display: none;">
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">注册用户</span></div>
+                            <table class="table"><thead><tr><th>用户ID</th><th>用户名</th><th>手机号</th><th>注册时间</th></tr></thead><tbody id="userList"></tbody></table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // ========== 数据存储 ==========
+        const DB = {
+            users: JSON.parse(localStorage.getItem('ct_users')) || [
+                {用户ID: 'user001', 用户名: '张三', 密码: '123456', 手机号: '13800138001', 注册时间: '2024-01-01'},
+                {用户ID: 'user002', 用户名: '李四', 密码: '123456', 手机号: '13800138002', 注册时间: '2024-01-02'},
+                {用户ID: 'user003', 用户名: '王五', 密码: '123456', 手机号: '13800138003', 注册时间: '2024-01-03'}
+            ],
+            admins: JSON.parse(localStorage.getItem('ct_admins')) || [
+                {管理员ID: 'admin001', 用户名: 'superadmin', 密码: 'admin123', 权限等级: '超级管理员'},
+                {管理员ID: 'admin002', 用户名: 'auditor', 密码: 'admin123', 权限等级: '审核'}
+            ],
+            goods: JSON.parse(localStorage.getItem('ct_goods')) || [
+                {商品ID: 'G001', 商品名称: '高等数学教材（第七版）', 商品描述: '九成新，无笔记标注', 商品价格: 25, 商品状态: '已上架', 发布者ID: 'user001', 发布者名称: '张三', 发布时间: '2024-01-10'},
+                {商品ID: 'G002', 商品名称: 'iPad Air 4', 商品描述: '自用一年，屏幕完好', 商品价格: 2800, 商品状态: '已上架', 发布者ID: 'user002', 发布者名称: '李四', 发布时间: '2024-01-11'},
+                {商品ID: 'G003', 商品名称: '台灯LED护眼灯', 商品描述: '全新未拆封', 商品价格: 45, 商品状态: '已上架', 发布者ID: 'user001', 发布者名称: '张三', 发布时间: '2024-01-12'},
+                {商品ID: 'G004', 商品名称: '自行车捷安特ATX660', 商品描述: '骑了两年，车况良好', 商品价格: 350, 商品状态: '待审核', 发布者ID: 'user003', 发布者名称: '王五', 发布时间: '2024-01-13'},
+                {商品ID: 'G005', 商品名称: '考研英语真题全套', 商品描述: '2020-2024年真题', 商品价格: 30, 商品状态: '已上架', 发布者ID: 'user002', 发布者名称: '李四', 发布时间: '2024-01-14'}
+            ],
+            orders: JSON.parse(localStorage.getItem('ct_orders')) || [
+                {订单ID: 'O001', 用户ID: 'user002', 商品ID: 'G001', 商品名称: '高等数学教材（第七版）', 订单状态: '待交割', 支付状态: '已支付', 交割状态: '未交割', 维权状态: '无'},
+                {订单ID: 'O002', 用户ID: 'user003', 商品ID: 'G003', 商品名称: '台灯LED护眼灯', 订单状态: '待交割', 支付状态: '已支付', 交割状态: '已发货', 维权状态: '无'}
+            ],
+            favorites: JSON.parse(localStorage.getItem('ct_favorites')) || [],
+            save() {
+                localStorage.setItem('ct_users', JSON.stringify(this.users));
+                localStorage.setItem('ct_admins', JSON.stringify(this.admins));
+                localStorage.setItem('ct_goods', JSON.stringify(this.goods));
+                localStorage.setItem('ct_orders', JSON.stringify(this.orders));
+                localStorage.setItem('ct_favorites', JSON.stringify(this.favorites));
+            }
+        };
+        
+        let currentUser = null;
+        let currentAdmin = null;
+        let currentGoodsId = null;
+        let loginType = 'user';
+        
+        // ========== 工具函数 ==========
+        function msg(text, type = 'success') {
+            const div = document.createElement('div');
+            div.className = `message message-${type}`;
+            div.textContent = text;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+        
+        function formatDate(d) { return d ? new Date(d).toLocaleDateString('zh-CN') : '-'; }
+        function formatPrice(p) { return '¥' + parseFloat(p).toFixed(2); }
+        function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 6); }
+        
+        // ========== 页面切换 ==========
+        function showPage(name) {
+            document.querySelectorAll('#page-main .container').forEach(p => p.style.display = 'none');
+            document.getElementById('subpage-' + name).style.display = 'block';
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            document.querySelector(`.nav-links a[data-page="${name}"]`)?.classList.add('active');
+            
+            if (name === 'home') loadGoods();
+            else if (name === 'orders') loadOrders();
+            else if (name === 'favorites') loadFavorites();
+            else if (name === 'profile') loadProfile();
+        }
+        
+        function showAdminPage(name) {
+            document.querySelectorAll('[id^="adminpage-"]').forEach(p => p.style.display = 'none');
+            document.getElementById('adminpage-' + name).style.display = 'block';
+            document.querySelectorAll('.admin-nav a').forEach(a => a.classList.remove('active'));
+            document.querySelector(`.admin-nav a[data-page="${name}"]`)?.classList.add('active');
+            
+            const titles = {stats: '📊 数据统计', audit: '📦 商品审核', 'admin-orders': '📋 订单管理', 'admin-users': '👥 用户管理'};
+            document.getElementById('adminTitle').textContent = titles[name];
+            
+            if (name === 'stats') loadStats();
+            else if (name === 'audit') loadPending();
+            else if (name === 'admin-orders') loadAdminOrders();
+            else if (name === 'admin-users') loadUsers();
+        }
+        
+        function switchLoginTab(type) {
+            loginType = type;
+            document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('registerLink').style.display = type === 'user' ? 'block' : 'none';
+        }
+        
+        function showRegister() { document.getElementById('registerModal').style.display = 'flex'; }
+        function hideRegister() { document.getElementById('registerModal').style.display = 'none'; }
+        
+        // ========== 登录注册 ==========
+        document.getElementById('loginForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (loginType === 'user') {
+                const user = DB.users.find(u => u.用户名 === username && u.密码 === password);
+                if (user) {
+                    currentUser = user;
+                    currentAdmin = null;
+                    document.getElementById('navUsername').textContent = user.用户名;
+                    document.getElementById('page-login').classList.remove('active');
+                    document.getElementById('page-main').classList.add('active');
+                    loadGoods();
+                    msg('登录成功');
+                } else msg('用户名或密码错误', 'error');
+            } else {
+                const admin = DB.admins.find(a => a.用户名 === username && a.密码 === password);
+                if (admin) {
+                    currentAdmin = admin;
+                    currentUser = null;
+                    document.getElementById('adminName').textContent = admin.用户名;
+                    document.getElementById('page-login').classList.remove('active');
+                    document.getElementById('page-admin').classList.add('active');
+                    loadStats();
+                    msg('登录成功');
+                } else msg('用户名或密码错误', 'error');
+            }
+        });
+        
+        document.getElementById('registerForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const username = document.getElementById('regUsername').value;
+            if (DB.users.find(u => u.用户名 === username)) {
+                msg('用户名已存在', 'error');
+                return;
+            }
+            DB.users.push({
+                用户ID: 'U' + genId(),
+                用户名: username,
+                密码: document.getElementById('regPassword').value,
+                手机号: document.getElementById('regPhone').value,
+                注册时间: new Date().toISOString()
+            });
+            DB.save();
+            msg('注册成功，请登录');
+            hideRegister();
+        });
+        
+        function logout() {
+            currentUser = null;
+            currentAdmin = null;
+            document.getElementById('page-main').classList.remove('active');
+            document.getElementById('page-admin').classList.remove('active');
+            document.getElementById('page-login').classList.add('active');
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+        
+        // ========== 商品相关 ==========
+        function loadGoods() {
+            const list = DB.goods.filter(g => g.商品状态 === '已上架');
+            const el = document.getElementById('goodsList');
+            const empty = document.getElementById('emptyGoods');
+            
+            if (list.length) {
+                el.style.display = 'grid';
+                empty.style.display = 'none';
+                el.innerHTML = list.map(g => `
+                    <div class="goods-card" onclick="showDetail('${g.商品ID}')">
+                        <div class="goods-image">📷</div>
+                        <div class="goods-info">
+                            <div class="goods-title">${g.商品名称}</div>
+                            <div class="goods-desc">${g.商品描述 || '暂无描述'}</div>
+                            <div class="goods-meta">
+                                <span class="goods-price">${formatPrice(g.商品价格)}</span>
+                                <span class="goods-status status-active">${g.商品状态}</span>
+                            </div>
+                            <div style="margin-top: 10px; font-size: 12px; color: #999;">发布者：${g.发布者名称}</div>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                el.style.display = 'none';
+                empty.style.display = 'block';
+            }
+        }
+        
+        function showDetail(id) {
+            const g = DB.goods.find(x => x.商品ID === id);
+            if (!g) return;
+            currentGoodsId = id;
+            
+            document.getElementById('detailName').textContent = g.商品名称;
+            document.getElementById('detailPrice').textContent = formatPrice(g.商品价格);
+            document.getElementById('detailStatus').textContent = g.商品状态;
+            document.getElementById('detailPublisher').textContent = g.发布者名称;
+            document.getElementById('detailTime').textContent = formatDate(g.发布时间);
+            document.getElementById('detailDesc').textContent = g.商品描述 || '暂无描述';
+            
+            const isFav = DB.favorites.some(f => f.用户ID === currentUser?.用户ID && f.商品ID === id);
+            document.getElementById('favBtn').innerHTML = isFav ? '❤️ 已收藏' : '🤍 收藏';
+            
+            showPage('detail');
+        }
+        
+        function toggleFavorite() {
+            if (!currentUser) { msg('请先登录', 'error'); return; }
+            const idx = DB.favorites.findIndex(f => f.用户ID === currentUser.用户ID && f.商品ID === currentGoodsId);
+            if (idx >= 0) {
+                DB.favorites.splice(idx, 1);
+                document.getElementById('favBtn').innerHTML = '🤍 收藏';
+                msg('已取消收藏');
+            } else {
+                DB.favorites.push({用户ID: currentUser.用户ID, 商品ID: currentGoodsId, 收藏时间: new Date().toISOString()});
+                document.getElementById('favBtn').innerHTML = '❤️ 已收藏';
+                msg('收藏成功');
+            }
+            DB.save();
+        }
+        
+        function buyGoods() {
+            if (!currentUser) { msg('请先登录', 'error'); return; }
+            const g = DB.goods.find(x => x.商品ID === currentGoodsId);
+            if (!g || g.商品状态 !== '已上架') { msg('商品已下架', 'error'); return; }
+            
+            DB.orders.push({
+                订单ID: 'O' + genId(),
+                用户ID: currentUser.用户ID,
+                商品ID: currentGoodsId,
+                商品名称: g.商品名称,
+                订单状态: '待交割',
+                支付状态: '未支付',
+                交割状态: '未交割',
+                维权状态: '无'
+            });
+            DB.save();
+            msg('订单创建成功');
+            showPage('orders');
+        }
+        
+        document.getElementById('publishForm').addEventListener('submit', e => {
+            e.preventDefault();
+            if (!currentUser) { msg('请先登录', 'error'); return; }
+            
+            const name = document.getElementById('publishName').value;
+            const sensitive = ['违法', '违禁', '枪支', '毒品', '色情', '诈骗', '赌博'];
+            if (sensitive.some(w => name.includes(w) || document.getElementById('publishDesc').value.includes(w))) {
+                msg('内容包含敏感词', 'error');
+                return;
+            }
+            
+            DB.goods.push({
+                商品ID: 'G' + genId(),
+                商品名称: name,
+                商品描述: document.getElementById('publishDesc').value,
+                商品价格: parseFloat(document.getElementById('publishPrice').value),
+                商品状态: '待审核',
+                发布者ID: currentUser.用户ID,
+                发布者名称: currentUser.用户名,
+                发布时间: new Date().toISOString()
+            });
+            DB.save();
+            msg('发布成功，等待审核');
+            document.getElementById('publishForm').reset();
+            showPage('home');
+        });
+        
+        // ========== 订单相关 ==========
+        function loadOrders() {
+            const list = DB.orders.filter(o => o.用户ID === currentUser?.用户ID);
+            const el = document.getElementById('orderList');
+            const empty = document.getElementById('emptyOrders');
+            const table = document.getElementById('orderTable');
+            
+            if (list.length) {
+                table.style.display = 'table';
+                empty.style.display = 'none';
+                el.innerHTML = list.map(o => `
+                    <tr>
+                        <td>${o.订单ID}</td>
+                        <td>${o.商品名称}</td>
+                        <td><span class="tag ${o.订单状态 === '已完成' ? 'tag-success' : 'tag-warning'}">${o.订单状态}</span></td>
+                        <td>${o.支付状态}</td>
+                        <td>${o.交割状态}</td>
+                        <td>
+                            ${o.支付状态 === '未支付' ? `<button class="btn btn-sm btn-primary" onclick="payOrder('${o.订单ID}')">支付</button>` : ''}
+                            ${o.交割状态 === '已发货' ? `<button class="btn btn-sm btn-success" onclick="receiveOrder('${o.订单ID}')">确认收货</button>` : ''}
+                            ${o.订单状态 === '待交割' && o.维权状态 === '无' ? `<button class="btn btn-sm btn-danger" onclick="disputeOrder('${o.订单ID}')">维权</button>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } else {
+                table.style.display = 'none';
+                empty.style.display = 'block';
+            }
+        }
+        
+        function payOrder(id) {
+            const o = DB.orders.find(x => x.订单ID === id);
+            if (o) { o.支付状态 = '已支付'; DB.save(); msg('支付成功'); loadOrders(); }
+        }
+        
+        function receiveOrder(id) {
+            const o = DB.orders.find(x => x.订单ID === id);
+            if (o) {
+                o.交割状态 = '已签收';
+                o.订单状态 = '已完成';
+                const g = DB.goods.find(x => x.商品ID === o.商品ID);
+                if (g) g.商品状态 = '已卖出';
+                DB.save();
+                msg('确认收货成功');
+                loadOrders();
+            }
+        }
+        
+        function disputeOrder(id) {
+            const o = DB.orders.find(x => x.订单ID === id);
+            if (o) { o.维权状态 = '处理中'; o.订单状态 = '维权'; DB.save(); msg('维权申请已提交'); loadOrders(); }
+        }
+        
+        // ========== 收藏相关 ==========
+        function loadFavorites() {
+            const list = DB.favorites.filter(f => f.用户ID === currentUser?.用户ID);
+            const el = document.getElementById('favList');
+            const empty = document.getElementById('emptyFav');
+            
+            if (list.length) {
+                el.style.display = 'grid';
+                empty.style.display = 'none';
+                el.innerHTML = list.map(f => {
+                    const g = DB.goods.find(x => x.商品ID === f.商品ID);
+                    if (!g) return '';
+                    return `
+                        <div class="goods-card">
+                            <div class="goods-image">📷</div>
+                            <div class="goods-info">
+                                <div class="goods-title">${g.商品名称}</div>
+                                <div class="goods-meta">
+                                    <span class="goods-price">${formatPrice(g.商品价格)}</span>
+                                    <span class="goods-status ${g.商品状态 === '已上架' ? 'status-active' : 'status-sold'}">${g.商品状态}</span>
+                                </div>
+                                <div style="margin-top: 15px; display: flex; gap: 10px;">
+                                    <button class="btn btn-sm btn-primary" onclick="showDetail('${g.商品ID}')" style="flex:1;">查看</button>
+                                    <button class="btn btn-sm btn-danger" onclick="removeFav('${g.商品ID}')" style="flex:1;">取消</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                el.style.display = 'none';
+                empty.style.display = 'block';
+            }
+        }
+        
+        function removeFav(goodsId) {
+            const idx = DB.favorites.findIndex(f => f.用户ID === currentUser.用户ID && f.商品ID === goodsId);
+            if (idx >= 0) { DB.favorites.splice(idx, 1); DB.save(); msg('已取消收藏'); loadFavorites(); }
+        }
+        
+        // ========== 个人中心 ==========
+        function loadProfile() {
+            if (!currentUser) return;
+            document.getElementById('profileName').textContent = currentUser.用户名;
+            document.getElementById('profilePhone').textContent = currentUser.手机号;
+            document.getElementById('editName').value = currentUser.用户名;
+            document.getElementById('editPhone').value = currentUser.手机号;
+            
+            const myGoods = DB.goods.filter(g => g.发布者ID === currentUser.用户ID);
+            const el = document.getElementById('myGoodsList');
+            const empty = document.getElementById('emptyMyGoods');
+            const table = document.getElementById('myGoodsTable');
+            
+            if (myGoods.length) {
+                table.style.display = 'table';
+                empty.style.display = 'none';
+                el.innerHTML = myGoods.map(g => `
+                    <tr>
+                        <td>${g.商品名称}</td>
+                        <td>${formatPrice(g.商品价格)}</td>
+                        <td><span class="tag ${g.商品状态 === '已上架' ? 'tag-success' : g.商品状态 === '待审核' ? 'tag-warning' : 'tag-danger'}">${g.商品状态}</span></td>
+                        <td><button class="btn btn-sm btn-danger" onclick="deleteGoods('${g.商品ID}')">删除</button></td>
+                    </tr>
+                `).join('');
+            } else {
+                table.style.display = 'none';
+                empty.style.display = 'block';
+            }
+        }
+        
+        document.getElementById('profileForm').addEventListener('submit', e => {
+            e.preventDefault();
+            if (currentUser) {
+                currentUser.用户名 = document.getElementById('editName').value;
+                currentUser.手机号 = document.getElementById('editPhone').value;
+                DB.save();
+                document.getElementById('navUsername').textContent = currentUser.用户名;
+                msg('修改成功');
+                loadProfile();
+            }
+        });
+        
+        function deleteGoods(id) {
+            const idx = DB.goods.findIndex(g => g.商品ID === id);
+            if (idx >= 0) { DB.goods.splice(idx, 1); DB.save(); msg('删除成功'); loadProfile(); }
+        }
+        
+        // ========== 管理员功能 ==========
+        function loadStats() {
+            document.getElementById('statUsers').textContent = DB.users.length;
+            document.getElementById('statGoods').textContent = DB.goods.length;
+            document.getElementById('statOrders').textContent = DB.orders.length;
+            document.getElementById('statPending').textContent = DB.goods.filter(g => g.商品状态 === '待审核').length;
+            
+            const disputes = DB.orders.filter(o => o.维权状态 === '处理中');
+            const el = document.getElementById('disputeList');
+            const empty = document.getElementById('emptyDispute');
+            const table = document.getElementById('disputeTable');
+            
+            if (disputes.length) {
+                table.style.display = 'table';
+                empty.style.display = 'none';
+                el.innerHTML = disputes.map(o => `
+                    <tr>
+                        <td>${o.订单ID}</td>
+                        <td>${o.商品名称}</td>
+                        <td>${DB.users.find(u => u.用户ID === o.用户ID)?.用户名 || '-'}</td>
+                        <td><span class="tag tag-danger">处理中</span></td>
+                        <td><button class="btn btn-sm btn-success" onclick="resolveDispute('${o.订单ID}')">处理完成</button></td>
+                    </tr>
+                `).join('');
+            } else {
+                table.style.display = 'none';
+                empty.style.display = 'block';
+            }
+        }
+        
+        function resolveDispute(id) {
+            const o = DB.orders.find(x => x.订单ID === id);
+            if (o) { o.维权状态 = '已解决'; DB.save(); msg('处理完成'); loadStats(); }
+        }
+        
+        function loadPending() {
+            const list = DB.goods.filter(g => g.商品状态 === '待审核');
+            const el = document.getElementById('pendingList');
+            const empty = document.getElementById('emptyPending');
+            
+            if (list.length) {
+                el.parentElement.style.display = 'table';
+                empty.style.display = 'none';
+                el.innerHTML = list.map(g => `
+                    <tr>
+                        <td>${g.商品名称}</td>
+                        <td>${formatPrice(g.商品价格)}</td>
+                        <td>${g.发布者名称}</td>
+                        <td>
+                            <button class="btn btn-sm btn-success" onclick="auditGoods('${g.商品ID}', '已上架')">通过</button>
+                            <button class="btn btn-sm btn-danger" onclick="auditGoods('${g.商品ID}', '已驳回')">驳回</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } else {
+                el.parentElement.style.display = 'none';
+                empty.style.display = 'block';
+            }
+        }
+        
+        function auditGoods(id, status) {
+            const g = DB.goods.find(x => x.商品ID === id);
+            if (g) { g.商品状态 = status; DB.save(); msg(status === '已上架' ? '审核通过' : '已驳回'); loadPending(); }
+        }
+        
+        function loadAdminOrders() {
+            const el = document.getElementById('adminOrderList');
+            el.innerHTML = DB.orders.map(o => `
+                <tr>
+                    <td>${o.订单ID}</td>
+                    <td>${o.商品名称}</td>
+                    <td>${DB.users.find(u => u.用户ID === o.用户ID)?.用户名 || '-'}</td>
+                    <td><span class="tag ${o.订单状态 === '已完成' ? 'tag-success' : o.订单状态 === '维权' ? 'tag-danger' : 'tag-warning'}">${o.订单状态}</span></td>
+                    <td>${o.支付状态}</td>
+                    <td>${o.交割状态}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function loadUsers() {
+            const el = document.getElementById('userList');
+            el.innerHTML = DB.users.map(u => `
+                <tr>
+                    <td>${u.用户ID}</td>
+                    <td>${u.用户名}</td>
+                    <td>${u.手机号}</td>
+                    <td>${formatDate(u.注册时间)}</td>
+                </tr>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
